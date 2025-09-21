@@ -43,6 +43,11 @@ export const PERSONALITY_CONFIGS: Record<string, Partial<ReplicateConfig>> = {
     'coach-mentor': {
         temperature: 0.6, // Supportive and structured
         max_tokens: 400
+    },
+    'humorist': {
+        temperature: 0.85, // Playful and creative, but not too random
+        max_tokens: 320,   // Keep quips short and snappy
+        top_p: 0.92
     }
 };
 
