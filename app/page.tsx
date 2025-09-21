@@ -1,103 +1,109 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import BuddyCard from "@/components/core/buddy-card";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { BookOpen, ShieldQuestion, GraduationCap, Laugh } from "lucide-react";
+
+const CATALOG = [
+  { id: "beginner", title: "Curious Beginner", description: "Asks plain why/how to force clarity.", icon: <BookOpen className="h-5 w-5" />, color: { base: "teal", ring: "ring-teal-500", bg: "bg-teal-50 dark:bg-teal-950/30" } },
+  { id: "skeptic", title: "Productive Skeptic", description: "Probes assumptions and edge cases.", icon: <ShieldQuestion className="h-5 w-5" />, color: { base: "amber", ring: "ring-amber-500", bg: "bg-amber-50 dark:bg-amber-950/30" } },
+  { id: "coach", title: "TA Coach", description: "Synthesizes, suggests next steps, scaffolds.", icon: <GraduationCap className="h-5 w-5" />, color: { base: "violet", ring: "ring-violet-500", bg: "bg-violet-50 dark:bg-violet-950/30" } },
+  { id: "humor", title: "Humor Buddy", description: "Light, on-topic analogies to make ideas stick.", icon: <Laugh className="h-5 w-5" />, color: { base: "lime", ring: "ring-lime-500", bg: "bg-lime-50 dark:bg-lime-950/30" } },
+] as const;
+
+type PersonaId = typeof CATALOG[number]["id"];
+
+export default function HomePage() {
+  const router = useRouter();
+  const [selected, setSelected] = useState<PersonaId[]>(["beginner", "skeptic", "coach"]);
+  const [topic, setTopic] = useState("");
+  const limit = 4;
+
+  const count = selected.length;
+  const canAddMore = count < limit;
+
+  const toggle = (id: PersonaId) => {
+    setSelected((prev) =>
+      prev.includes(id)
+        ? prev.filter((x) => x !== id)
+        : canAddMore ? [...prev, id] : prev
+    );
+  };
+
+  const disabledIds = useMemo(
+    () => (canAddMore ? new Set<string>() : new Set(CATALOG.map(c => c.id).filter(id => !selected.includes(id)))),
+    [canAddMore, selected]
+  );
+
+  async function start() {
+    const topicClean = (topic || "Untitled").trim();
+    // create a mock session id (or call your /api/session if you prefer)
+    const res = await fetch("/api/session", { method: "POST" });
+    if (!res.ok) return;
+    const { id } = await res.json();
+  
+    const qs = new URLSearchParams({
+      p: selected.join(","),            // buddies
+      topic: topicClean,                // initial topic
+    });
+  
+    router.push(`/session/${id}?${qs.toString()}`);
+  }
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <main className="min-h-screen grid place-items-center px-6">
+      <div className="w-full max-w-6xl">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold">Choose agent profiles</h1>
+            <p className="text-sm text-muted-foreground">Pick up to four buddies for this study group.</p>
+          </div>
+          <div className="text-sm text-muted-foreground">
+            Selected: <Badge variant="outline">{count}/{limit}</Badge>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+
+        <Separator className="my-6" />
+
+        <section
+          aria-label="Buddy choices"
+          className="grid gap-4 grid-cols-1 md:grid-cols-2 auto-rows-fr"
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+          {CATALOG.map((c) => (
+            <div key={c.id} className="h-full">
+              <BuddyCard
+                id={c.id}
+                title={c.title}
+                description={c.description}
+                icon={c.icon}
+                color={c.color}
+                selected={selected.includes(c.id)}
+                disabled={disabledIds.has(c.id)}
+                onToggle={(id) => toggle(id as PersonaId)}
+              />
+            </div>
+          ))}
+        </section>
+
+        {/* action row */}
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm text-muted-foreground">Tip: Humor Buddy can be one of the four.</div>
+          <div className="flex items-center gap-3">
+            <Input
+              placeholder="Topic (e.g., Bayes' theorem)"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              className="w-[22rem] max-w-full"
+            />
+            <Button onClick={start} disabled={count === 0}>Start</Button>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
