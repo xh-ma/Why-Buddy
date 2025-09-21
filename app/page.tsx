@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { BookOpen, ShieldQuestion, GraduationCap, Laugh } from "lucide-react";
+import { clientToServerId } from "@/lib/persona-id-map";
 
 const CATALOG = [
   { id: "beginner", title: "Curious Beginner", description: "Asks plain why/how to force clarity.", icon: <BookOpen className="h-5 w-5" />, color: { base: "teal", ring: "ring-teal-500", bg: "bg-teal-50 dark:bg-teal-950/30" } },
@@ -27,13 +28,11 @@ export default function HomePage() {
   const count = selected.length;
   const canAddMore = count < limit;
 
-  const toggle = (id: PersonaId) => {
-    setSelected((prev) =>
-      prev.includes(id)
-        ? prev.filter((x) => x !== id)
-        : canAddMore ? [...prev, id] : prev
+  function toggle(id: PersonaId) {
+    setSelected(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : canAddMore ? [...prev, id] : prev
     );
-  };
+  }
 
   const disabledIds = useMemo(
     () => (canAddMore ? new Set<string>() : new Set(CATALOG.map(c => c.id).filter(id => !selected.includes(id)))),
@@ -42,22 +41,20 @@ export default function HomePage() {
 
   async function start() {
     const topicClean = (topic || "Untitled").trim();
-    // create a mock session id (or call your /api/session if you prefer)
     const res = await fetch("/api/session", { method: "POST" });
     if (!res.ok) return;
     const { id } = await res.json();
-  
-    const qs = new URLSearchParams({
-      p: selected.join(","),            // buddies
-      topic: topicClean,                // initial topic
-    });
-  
+
+    // map client ids → server ids for the URL
+    const mapped = selected.map(id => clientToServerId[id] ?? id);
+    const qs = new URLSearchParams({ p: mapped.join(","), topic: topicClean });
+
     router.push(`/session/${id}?${qs.toString()}`);
   }
 
   return (
     <main className="min-h-screen grid place-items-center px-6">
-      <div className="w-full max-w-6xl">
+      <div className="w-full max-w-6xl py-10">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold">Choose agent profiles</h1>
@@ -70,10 +67,7 @@ export default function HomePage() {
 
         <Separator className="my-6" />
 
-        <section
-          aria-label="Buddy choices"
-          className="grid gap-4 grid-cols-1 md:grid-cols-2 auto-rows-fr"
-        >
+        <section aria-label="Buddy choices" className="grid gap-4 grid-cols-1 md:grid-cols-2 auto-rows-fr">
           {CATALOG.map((c) => (
             <div key={c.id} className="h-full">
               <BuddyCard
@@ -84,13 +78,12 @@ export default function HomePage() {
                 color={c.color}
                 selected={selected.includes(c.id)}
                 disabled={disabledIds.has(c.id)}
-                onToggle={(id) => toggle(id as PersonaId)}
+                onToggle={toggle as any}
               />
             </div>
           ))}
         </section>
 
-        {/* action row */}
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-muted-foreground">Tip: Humor Buddy can be one of the four.</div>
           <div className="flex items-center gap-3">
